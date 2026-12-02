@@ -184,8 +184,10 @@ def _charts(
     species_colors = dict(zip(species, plt.get_cmap("tab10").colors))
     start, end = int(merged["window_start"].iloc[0]), int(merged["window_end"].iloc[0])
 
-    def save(fig, name):
-        fig.savefig(output / f"{name}_{window}.png", dpi=180, facecolor="white")
+    def save(fig, name, category):
+        destination = output / "figures" / category
+        destination.mkdir(parents=True, exist_ok=True)
+        fig.savefig(destination / f"{name}_{window}.png", dpi=180, facecolor="white")
         plt.close(fig)
 
     fig, axes = plt.subplots(2, 1, figsize=(12, 8), sharex=True)
@@ -202,7 +204,7 @@ def _charts(
     axes[1].set_xlabel("Observation year")
     fig.suptitle("Survey coverage, not population abundance")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    save(fig, "survey_coverage")
+    save(fig, "survey_coverage", "coverage")
 
     fig, ax = plt.subplots(figsize=(13, 9))
     bottom = np.zeros(len(regional_coverage))
@@ -221,7 +223,7 @@ def _charts(
     ax.set_title(f"Regional representation and exclusions ({start}-{end})")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)
     fig.tight_layout()
-    save(fig, "regional_coverage")
+    save(fig, "regional_coverage", "regional")
 
     region_positions = {region: i for i, region in enumerate(regions)}
     for outcome, (name, label) in OUTCOMES.items():
@@ -244,7 +246,7 @@ def _charts(
         ax.grid(axis="x", alpha=0.2)
         ax.legend(title="Species")
         fig.tight_layout()
-        save(fig, f"regional_{name}")
+        save(fig, f"regional_{name}", "regional")
 
         rows = (len(species) + 1) // 2
         fig, axes = plt.subplots(rows, 2, figsize=(16, 4 * rows + 3), squeeze=False, sharex=True, sharey=True)
@@ -267,7 +269,7 @@ def _charts(
         fig.legend(handles=handles, loc="lower center", ncol=2, fontsize=9)
         fig.suptitle(f"Habitat pressure vs. observed {name} ({start}-{end})\nUnadjusted CU observations, separated by species")
         fig.tight_layout(rect=(0, 0.18, 1, 0.94))
-        save(fig, f"pressure_{name}")
+        save(fig, f"pressure_{name}", "pressure")
 
     fig, axes = plt.subplots(1, 2, figsize=(16, 8))
     for ax, (outcome, (name, label)) in zip(axes, OUTCOMES.items()):
@@ -290,7 +292,7 @@ def _charts(
     fig.legend(handles=handles, loc="lower center", ncol=2, fontsize=9)
     fig.suptitle(f"Adjusted descriptive associations (n={len(primary)})\nIn-sample OLS; no causal or significance claim")
     fig.tight_layout(rect=(0, 0.21, 1, 0.93))
-    save(fig, "adjusted_habitat_associations")
+    save(fig, "adjusted_habitat_associations", "pressure")
 
 
 def write_habitat_reports(
@@ -304,13 +306,14 @@ def write_habitat_reports(
     merged = merge_habitat_data(summary, pressures)
     models, coefficients, primary = adjusted_associations(merged)
     regional_coverage, regional = _regional_tables(merged)
-    output.mkdir(parents=True, exist_ok=True)
+    tables = output / "analysis_results"
+    tables.mkdir(parents=True, exist_ok=True)
     for name, table in [
         ("cu_habitat_analysis", merged), ("regional_coverage", regional_coverage),
         ("region_species_analysis", regional), ("habitat_model_results", models),
         ("habitat_model_coefficients", coefficients), ("habitat_adjusted_observations", primary),
     ]:
-        table.to_csv(output / f"{name}_{window}.csv", index=False)
+        table.to_csv(tables / f"{name}_{window}.csv", index=False)
     methods = {
         "research_question": QUESTION,
         "time_window": f"{start}-{end}",
@@ -334,7 +337,7 @@ def write_habitat_reports(
         "regeneration": "python code\\habitat_analysis.py, after producing the CU-summary CSVs",
     }
     pd.DataFrame(methods.items(), columns=["item", "description"]).to_csv(
-        output / f"habitat_analysis_methods_{window}.csv", index=False
+        tables / f"habitat_analysis_methods_{window}.csv", index=False
     )
     _charts(merged, primary, coverage, regional_coverage, models, output, window)
     return merged, models
@@ -344,9 +347,9 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
     reports = root / "reports"
     merged, models = write_habitat_reports(
-        pd.read_csv(reports / "cu_summaries_2015_2024.csv"),
+        pd.read_csv(reports / "analysis_results" / "cu_summaries_2015_2024.csv"),
         pd.read_csv(root / "data" / "dataset556_cu_habitat_threats.csv"),
-        pd.read_csv(reports / "survey_coverage_by_year.csv"),
+        pd.read_csv(reports / "analysis_results" / "survey_coverage_by_year.csv"),
         reports,
     )
     print("Analysis status:", merged["analysis_status"].value_counts().to_dict())

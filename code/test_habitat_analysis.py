@@ -1,9 +1,11 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
-from habitat_analysis import adjusted_associations, merge_habitat_data
+from habitat_analysis import adjusted_associations, merge_habitat_data, write_habitat_reports
 
 
 def sample_data():
@@ -32,6 +34,44 @@ def sample_data():
 
 
 class HabitatAnalysisTests(unittest.TestCase):
+    def test_reports_are_written_to_analysis_results_and_categorized_figures(self):
+        import matplotlib
+
+        matplotlib.use("Agg")
+        summary, pressures = sample_data()
+        coverage = pd.DataFrame({
+            "year": [2015, 2024], "streams": [24, 24], "conservation_units": [24, 24],
+        })
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "reports"
+            write_habitat_reports(summary, pressures, coverage, output)
+            expected = {
+                f"analysis_results/{name}_2015_2024.csv" for name in [
+                    "cu_habitat_analysis", "regional_coverage", "region_species_analysis",
+                    "habitat_model_results", "habitat_model_coefficients",
+                    "habitat_adjusted_observations", "habitat_analysis_methods",
+                ]
+            }
+            expected.update({
+                f"figures/{category}/{name}_2015_2024.png"
+                for category, names in [
+                    ("coverage", ["survey_coverage"]),
+                    ("regional", ["regional_coverage", "regional_trend", "regional_variability"]),
+                    ("pressure", ["pressure_trend", "pressure_variability",
+                                  "adjusted_habitat_associations"]),
+                ]
+                for name in names
+            })
+            self.assertEqual(
+                {path.relative_to(output).as_posix() for path in output.rglob("*") if path.is_file()},
+                expected,
+            )
+            for path in output.rglob("*"):
+                if path.is_file():
+                    self.assertGreater(path.stat().st_size, 0)
+            exported = pd.read_csv(output / "analysis_results" / "cu_habitat_analysis_2015_2024.csv")
+            self.assertEqual(len(exported), len(summary))
+
     def test_join_preserves_cus_and_flags_coverage_missing_and_deficient_habitat(self):
         summary, pressures = sample_data()
         summary.loc[0, "summary_status"] = "no_complete_stream_panel"

@@ -21,6 +21,13 @@ Provide a short and concise overview of the project. Mention the problem it solv
 ├── data/                 # Raw and processed data
 ├── code/                 # Jupyter notebooks and Python scripts
 ├── reports/              # Generated reports and visualizations
+│   ├── analysis_results/ # CSV summaries and habitat-analysis results
+│   ├── figures/
+│   │   ├── pressure/     # Pressure/outcome and adjusted-association PNGs
+│   │   ├── regional/     # Regional comparison PNGs
+│   │   └── coverage/     # Survey coverage PNGs
+│   ├── pressure graphs/  # Existing graphs (unchanged)
+│   └── run timing graphs/ # Existing graphs (unchanged)
 ├── requirements.txt      # Dependencies
 └── README.md             # Project documentation
 ```
@@ -83,9 +90,9 @@ All 413 conservation units in the cleaned source are retained. A fixed panel con
 
 The final notebook cells export:
 
-- [reports/survey_coverage_by_year.csv](reports/survey_coverage_by_year.csv): full-history annual observation, stream, and CU counts, with the selected window flagged.
-- [reports/cu_annual_observations_2015_2024.csv](reports/cu_annual_observations_2015_2024.csv): observed years for each CU, stream coverage, and fixed-panel annual counts where available. Missing years are not imputed.
-- [reports/cu_summaries_2015_2024.csv](reports/cu_summaries_2015_2024.csv): one row per CU, window coverage, number/fraction of streams in the panel, mean/median annual panel count, sample standard deviation, coefficient of variation (SD/mean), trends, and survey-quality composition.
+- [reports/analysis_results/survey_coverage_by_year.csv](reports/analysis_results/survey_coverage_by_year.csv): full-history annual observation, stream, and CU counts, with the selected window flagged.
+- [reports/analysis_results/cu_annual_observations_2015_2024.csv](reports/analysis_results/cu_annual_observations_2015_2024.csv): observed years for each CU, stream coverage, and fixed-panel annual counts where available. Missing years are not imputed.
+- [reports/analysis_results/cu_summaries_2015_2024.csv](reports/analysis_results/cu_summaries_2015_2024.csv): one row per CU, window coverage, number/fraction of streams in the panel, mean/median annual panel count, sample standard deviation, coefficient of variation (SD/mean), trends, and survey-quality composition.
 
 `summary_status` distinguishes a complete stream panel, no complete panel, and no observations in the window. Units without a complete panel retain coverage and quality information but have blank abundance statistics. Zero observed counts are retained; CV and relative trends are undefined when the mean is zero.
 
@@ -103,13 +110,13 @@ python -m unittest discover -s code -p test_cu_summaries.py
 
 ### Habitat-pressure analysis and visualization reports
 
-The final section of [code/new_data.ipynb](code/new_data.ipynb) calls [code/habitat_analysis.py](code/habitat_analysis.py) to create PNG charts and CSV tables in `reports`. Use a Python environment with the dependencies in [requirements.txt](requirements.txt). After the CU-summary exports exist, regenerate these reports independently with:
+The final section of [code/new_data.ipynb](code/new_data.ipynb) calls [code/habitat_analysis.py](code/habitat_analysis.py) to create CSV tables in `reports/analysis_results` and PNG charts in `reports/figures`, grouped into `pressure`, `regional`, and `coverage`. Existing graph folders and JPGs are unchanged. Use a Python environment with the dependencies in [requirements.txt](requirements.txt). After the CU-summary exports exist, regenerate these reports independently with:
 
 ```powershell
 python code\habitat_analysis.py
 ```
 
-All 124 complete-panel CUs match habitat data. Four have a nonzero data-deficient habitat percentage; they are retained with explicit exclusion statuses in [reports/cu_habitat_analysis_2015_2024.csv](reports/cu_habitat_analysis_2015_2024.csv). The primary sample contains **120 fully assessed CUs**. No missing habitat values are interpreted as zero pressure.
+All 124 complete-panel CUs match habitat data. Four have a nonzero data-deficient habitat percentage; they are retained with explicit exclusion statuses in [reports/analysis_results/cu_habitat_analysis_2015_2024.csv](reports/analysis_results/cu_habitat_analysis_2015_2024.csv). The primary sample contains **120 fully assessed CUs**. No missing habitat values are interpreted as zero pressure.
 
 The primary predictor is the percentage of CU spawning habitat under moderate/high **cumulative** threat. Pressure-specific causal effects are not estimated. Outcomes are the annual observed-count slope divided by mean annual count (%/year), and the coefficient of variation (SD/mean).
 
@@ -123,7 +130,7 @@ PNG figures show:
 - Habitat pressure versus each outcome, separated by species and colored by region.
 - Adjusted pressure/outcome residuals after accounting for species and region.
 
-CSV tables include the complete merge with exclusion statuses, regional coverage, region/species descriptive summaries, model results and coefficients, adjusted CU observations, and [reports/habitat_analysis_methods_2015_2024.csv](reports/habitat_analysis_methods_2015_2024.csv) documenting definitions and limitations. Some region/species groups are very small; selection, varying survey quality/effort, shared habitats, and habitat snapshots from different years limit interpretation. Pink salmon remain excluded by the complete-panel rule.
+CSV tables include the complete merge with exclusion statuses, regional coverage, region/species descriptive summaries, model results and coefficients, adjusted CU observations, and [reports/analysis_results/habitat_analysis_methods_2015_2024.csv](reports/analysis_results/habitat_analysis_methods_2015_2024.csv) documenting definitions and limitations. Some region/species groups are very small; selection, varying survey quality/effort, shared habitats, and habitat snapshots from different years limit interpretation. Pink salmon remain excluded by the complete-panel rule.
 
 Run all directly related tests with:
 
@@ -141,7 +148,7 @@ analysis_1.ipynb was created and run second in order to perform initial visualiz
 
 For the 120 fully assessed fixed-panel CUs, adding cumulative habitat pressure to the species/region baseline increases in-sample R-squared from 0.3355 to 0.3409 for normalized abundance trends, and from 0.2693 to 0.2724 for variability. These are small absolute improvements (approximately 0.54 and 0.31 percentage points). They do not establish environmental causation, statistical significance, or out-of-sample prediction.
 
-See [reports/habitat_model_results_2015_2024.csv](reports/habitat_model_results_2015_2024.csv) for coefficients and model comparisons, and [reports/adjusted_habitat_associations_2015_2024.png](reports/adjusted_habitat_associations_2015_2024.png) for the adjusted descriptive relationships.
+See [reports/analysis_results/habitat_model_results_2015_2024.csv](reports/analysis_results/habitat_model_results_2015_2024.csv) for coefficients and model comparisons, and [reports/figures/pressure/adjusted_habitat_associations_2015_2024.png](reports/figures/pressure/adjusted_habitat_associations_2015_2024.png) for the adjusted descriptive relationships.
 
 ---
 
