@@ -138,6 +138,12 @@ Run all directly related tests with:
 python -m unittest discover -s code -p "test_*.py"
 ```
 
+final_data_processing.ipynb contains the code used for cleaning and exporting those single clean dataframes for Strategy 1
+
+final_analysis.ipynb contains the code used for visualizations, combined/derived dataframes, and modelling for Strategy 1
+
+Unused work:
+
 data_prep.ipynb was created and used first in order to process and produce our clean salmon/temp dataframe (water_salmon_clean.csv)
 
 analysis_1.ipynb was created and run second in order to perform initial visualizations and models using our clean salmon/temp data (water_salmon_clean.csv)
